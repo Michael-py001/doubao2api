@@ -785,6 +785,9 @@ pre{
               <div style="flex:1;min-width:200px">
                 <div id="qr-badge" style="margin-bottom:8px"><span class="pill warn"><span class="dot pulsing"></span>等待扫码</span></div>
                 <div id="qrtext" class="mono">请使用豆包 App 扫描左侧二维码并在手机上确认登录…</div>
+                <div style="margin-top:10px;font-size:12px;color:var(--fg-3)">
+                  扫码后若手机显示 404：请把 404 页面的网址发到 issue，或在手机上直接打开右侧「二维码链接」看是否同样 404（用于区分是码的问题还是 App 处理的问题）。
+                </div>
               </div>
             </div>
           </div>
@@ -1428,7 +1431,7 @@ async function qrStart() {
     $('#qrtext').textContent = '请使用豆包 App 扫描左侧二维码并在手机端点击确认。';
   } else {
     $('#qr-badge').innerHTML = '<span class="pill blue"><span class="dot"></span>二维码链接</span>';
-    $('#qrtext').textContent = '二维码链接：' + (r.qrcode_url || '-');
+    $('#qrtext').innerHTML = '二维码链接（可在手机上直接打开，用于排查）：<a href="' + (r.qrcode_url || '#') + '" target="_blank" rel="noreferrer" style="word-break:break-all">' + (r.qrcode_url || '-') + '</a>';
   }
   if (qrTimer) clearInterval(qrTimer);
   qrTimer = setInterval(qrPoll, 2000);
