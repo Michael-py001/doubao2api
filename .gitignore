@@ -17,3 +17,12 @@ panel.db
 capture/
 *.har
 req*.json
+
+# 密钥 / 用量数据（绝不入库）
+keys.json
+*.jsonl
+
+# Python 面板运行产物
+__pycache__/
+*.pyc
+venv/
