@@ -26,3 +26,6 @@ keys.json
 __pycache__/
 *.pyc
 venv/
+
+# 本地真机测试环境
+localtest/
