@@ -731,10 +731,7 @@ pre{
           <div class="panel-h">
             <div class="panel-hl">
               <h3>添加 / 更新账号</h3>
-              <div class="seg" id="acc-mode-seg">
-                <button class="on" data-mode="cookie" onclick="setAccMode('cookie')">手动导入 Cookie（推荐）</button>
-                <button data-mode="qr" onclick="setAccMode('qr')">豆包 App 扫码（实验性）</button>
-              </div>
+              <span class="tag">Cookie 导入</span>
             </div>
             <div class="panel-hr">
               <span class="tag">保存后自动热加载到网关</span>
@@ -772,25 +769,7 @@ pre{
             </div>
           </div>
 
-          <div class="panel-b" id="acc-mode-qr" style="display:none">
-            <div class="banner warn" style="margin-bottom:14px">
-              <span><b>实验性功能</b>：二维码由本服务直接向豆包 Passport 申请（网页版参数 aid=497858）。实测豆包服务端会拒绝这类非常规来源的确认请求（手机端提示「登录失败，请重新扫码」或面板显示「服务繁忙」）。<b>建议优先使用「手动导入 Cookie」</b>，效果完全等价。</span>
-            </div>
-            <div class="row" style="margin-bottom:14px">
-              <button onclick="qrStart()">生成登录二维码</button>
-              <button class="ghost" id="btn-qr-stop" style="display:none" onclick="qrStop()">取消轮询</button>
-            </div>
-            <div id="qrbox" class="qr-stage" style="display:none">
-              <img id="qrimg" alt="豆包扫码登录二维码">
-              <div style="flex:1;min-width:200px">
-                <div id="qr-badge" style="margin-bottom:8px"><span class="pill warn"><span class="dot pulsing"></span>等待扫码</span></div>
-                <div id="qrtext" class="mono">请使用豆包 App 扫描左侧二维码并在手机上确认登录…</div>
-                <div style="margin-top:10px;font-size:12px;color:var(--fg-3)">
-                  扫码后若手机显示 404：请把 404 页面的网址发到 issue，或在手机上直接打开右侧「二维码链接」看是否同样 404（用于区分是码的问题还是 App 处理的问题）。
-                </div>
-              </div>
-            </div>
-          </div>
+                    </div>
         </div>
 
         <div class="panel">
@@ -1306,13 +1285,13 @@ async function loadOverview() {
 /* ---------- 2. 账号管理 ---------- */
 let accQrAutoStarted = false;
 function setAccMode(mode) {
-  $$('#acc-mode-seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-  $('#acc-mode-cookie').style.display = mode === 'cookie' ? '' : 'none';
-  $('#acc-mode-qr').style.display = mode === 'qr' ? '' : 'none';
-  if (mode === 'qr' && !accQrAutoStarted && typeof qrStart === 'function') {
-    accQrAutoStarted = true;
-    qrStart();
-  }
+  // 扫码入口已移除（上游拒绝确认，见 README「已知限制」），这里只保留 Cookie 表单
+  const seg = $('#acc-mode-seg');
+  if (seg) $$('#acc-mode-seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  const cookiePanel = $('#acc-mode-cookie');
+  if (cookiePanel) cookiePanel.style.display = '';
+  const qrPanel = $('#acc-mode-qr');
+  if (qrPanel) qrPanel.style.display = 'none';
 }
 
 function resetAccForm() {
