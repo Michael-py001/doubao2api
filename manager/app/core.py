@@ -6,6 +6,7 @@
 import json
 import os
 import sqlite3
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -47,14 +48,69 @@ def db() -> sqlite3.Connection:
 
 
 # ---------------- 网关调用 ----------------
+_key_cache = {"key": "", "ts": 0.0}
+
+
+def resolve_service_key() -> str:
+    """给面板自己调用 /v1/* 找一个可用密钥。
+
+    优先级：GW_KEY 环境变量 → 面板/网关里已有的启用密钥 → 自动创建 "panel" 密钥。
+    这样用户只配置 GW_BASE 也能在「测试台」直接对话（issue #2）。
+    管理接口走回环免令牌，因此这里可以直接读 /admin/keys。
+    """
+    if GW_KEY:
+        return GW_KEY
+    now = time.time()
+    if _key_cache["key"] and now - _key_cache["ts"] < 60:
+        return _key_cache["key"]
+    try:
+        data = gw_json("GET", "/admin/keys")
+        keys = [k for k in (data.get("keys") or []) if k.get("enabled") and k.get("key")]
+        if not keys:
+            created = gw_json("POST", "/admin/keys", {"name": "panel"})
+            k = (created or {}).get("key") or {}
+            if k.get("key"):
+                keys = [k]
+        if keys:
+            _key_cache["key"] = keys[0]["key"]
+            _key_cache["ts"] = now
+            return _key_cache["key"]
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
 def gw(method: str, path: str, body=None, timeout: int = 120):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(GW_BASE + path, data=data, method=method)
     req.add_header("Content-Type", "application/json")
-    tok = GW_ADMIN_TOKEN if path.startswith("/admin/") else GW_KEY
+    if path.startswith("/admin/"):
+        tok = GW_ADMIN_TOKEN
+    else:
+        tok = GW_KEY or resolve_service_key()
     if tok:
         req.add_header("Authorization", "Bearer " + tok)
     return urllib.request.urlopen(req, timeout=timeout)
+
+
+def gw_error(e) -> str:
+    """把网关返回的错误体提取成一句人话，供面板接口回传。"""
+    try:
+        raw = e.read().decode("utf-8", "ignore")
+    except Exception:  # noqa: BLE001
+        return f"网关 HTTP {getattr(e, 'code', '?')}"
+    try:
+        j = json.loads(raw)
+        err = j.get("error") or {}
+        msg = err.get("message") or j.get("message") or raw[:200]
+        code = err.get("code") or ""
+        if code == "no_keys":
+            return "网关还没有任何分发密钥，请在「密钥」页生成一个后重试"
+        if code == "invalid_api_key":
+            return "网关拒绝了密钥（invalid_api_key）：请在「密钥」页确认密钥存在且已启用"
+        return f"{msg}（{code}）" if code else msg
+    except Exception:  # noqa: BLE001
+        return raw[:200] or f"网关 HTTP {getattr(e, 'code', '?')}"
 
 
 def gw_json(method: str, path: str, body=None, timeout: int = 30):
