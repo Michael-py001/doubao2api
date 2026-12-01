@@ -732,8 +732,8 @@ pre{
             <div class="panel-hl">
               <h3>添加 / 更新账号</h3>
               <div class="seg" id="acc-mode-seg">
-                <button data-mode="cookie" onclick="setAccMode('cookie')">手动导入 Cookie</button>
-                <button class="on" data-mode="qr" onclick="setAccMode('qr')">豆包 App 扫码（推荐）</button>
+                <button class="on" data-mode="cookie" onclick="setAccMode('cookie')">手动导入 Cookie（推荐）</button>
+                <button data-mode="qr" onclick="setAccMode('qr')">豆包 App 扫码（实验性）</button>
               </div>
             </div>
             <div class="panel-hr">
@@ -741,7 +741,7 @@ pre{
             </div>
           </div>
 
-          <div class="panel-b" id="acc-mode-cookie" style="display:none">
+          <div class="panel-b" id="acc-mode-cookie">
             <div class="form-grid" style="margin-bottom:12px">
               <label class="field">
                 <span>账号名称<span class="req">*</span></span>
@@ -772,9 +772,9 @@ pre{
             </div>
           </div>
 
-          <div class="panel-b" id="acc-mode-qr">
+          <div class="panel-b" id="acc-mode-qr" style="display:none">
             <div class="banner warn" style="margin-bottom:14px">
-              <span>这里生成的是豆包<b>网页版登录</b>二维码（aid=497858，与官网登录弹窗同一套），用豆包 App 扫码后在手机上确认即可。若扫码后异常，可切到「手动导入 Cookie」。</span>
+              <span><b>实验性功能</b>：二维码由本服务直接向豆包 Passport 申请（网页版参数 aid=497858）。实测豆包服务端会拒绝这类非常规来源的确认请求（手机端提示「登录失败，请重新扫码」或面板显示「服务繁忙」）。<b>建议优先使用「手动导入 Cookie」</b>，效果完全等价。</span>
             </div>
             <div class="row" style="margin-bottom:14px">
               <button onclick="qrStart()">生成登录二维码</button>
