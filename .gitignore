@@ -1,10 +1,10 @@
-# 构建产物
+# 鏋勫缓浜х墿
 bin/
 *.exe
 *.test
 *.out
 
-# 本地配置与数据（含 Cookie，绝不入库）
+# 鏈湴閰嶇疆涓庢暟鎹紙鍚?Cookie锛岀粷涓嶅叆搴擄級
 config.json
 config.smoke.json
 accounts.json
@@ -13,7 +13,13 @@ panel.db
 *.sqlite
 .env
 
-# 抓包/逆向产物
+# 鎶撳寘/閫嗗悜浜х墿
 capture/
 *.har
 req*.json
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 本地真机测试环境
+localtest/
