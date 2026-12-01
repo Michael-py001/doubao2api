@@ -235,7 +235,9 @@ body: {"scene": "pc_incentive_task_mvp_v3"}
 
 ## 已知限制
 
-1. **扫码登录**：Passport `get_qrcode` 在客户端侧带 `sign` / `a_bogus` / `x-tt-passport-aid-sign` 三层签名；内置参数能出码，但 App 确认环节仍可能失败——**推荐「抓包 Cookie 导入」**。
+1. **扫码登录**：默认生成的是**网页版登录码**（`aid=497858` + `device_platform=web`，与 doubao.com 登录弹窗同一套参数），手机端扫这种码走的是「登录网页版」，不会落到桌面端专属路由。
+   - 历史坑：早期用 `aid=582478`（桌面客户端应用）生成二维码，手机扫码后会尝试走桌面端登录流程，页面直接 **404**。
+   - 若仍失败，可切到「手动导入 Cookie」，二者结果一致（都是往号池写 Cookie）。
 2. **token 用量为估算**：豆包 SSE 不返回 usage，按输出字符 ÷1.7 折算。
 3. 工作模式会触发本机 sandbox，headless 场景需 `work_mode.enable_sandbox=false`。
 4. 仅支持文本消息，附件/图片未实现。

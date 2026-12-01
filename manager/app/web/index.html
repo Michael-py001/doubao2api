@@ -732,8 +732,8 @@ pre{
             <div class="panel-hl">
               <h3>添加 / 更新账号</h3>
               <div class="seg" id="acc-mode-seg">
-                <button class="on" data-mode="cookie" onclick="setAccMode('cookie')">手动导入 Cookie（推荐）</button>
-                <button data-mode="qr" onclick="setAccMode('qr')">豆包 App 扫码</button>
+                <button data-mode="cookie" onclick="setAccMode('cookie')">手动导入 Cookie</button>
+                <button class="on" data-mode="qr" onclick="setAccMode('qr')">豆包 App 扫码（推荐）</button>
               </div>
             </div>
             <div class="panel-hr">
@@ -741,7 +741,7 @@ pre{
             </div>
           </div>
 
-          <div class="panel-b" id="acc-mode-cookie">
+          <div class="panel-b" id="acc-mode-cookie" style="display:none">
             <div class="form-grid" style="margin-bottom:12px">
               <label class="field">
                 <span>账号名称<span class="req">*</span></span>
@@ -772,9 +772,9 @@ pre{
             </div>
           </div>
 
-          <div class="panel-b" id="acc-mode-qr" style="display:none">
+          <div class="panel-b" id="acc-mode-qr">
             <div class="banner warn" style="margin-bottom:14px">
-              <span>扫码登录依赖上游签名参数，App 确认环节可能偶发失败；若超时建议切换至「手动导入 Cookie」。</span>
+              <span>这里生成的是豆包<b>网页版登录</b>二维码（aid=497858，与官网登录弹窗同一套），用豆包 App 扫码后在手机上确认即可。若扫码后异常，可切到「手动导入 Cookie」。</span>
             </div>
             <div class="row" style="margin-bottom:14px">
               <button onclick="qrStart()">生成登录二维码</button>
@@ -1301,10 +1301,15 @@ async function loadOverview() {
 }
 
 /* ---------- 2. 账号管理 ---------- */
+let accQrAutoStarted = false;
 function setAccMode(mode) {
   $$('#acc-mode-seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
   $('#acc-mode-cookie').style.display = mode === 'cookie' ? '' : 'none';
   $('#acc-mode-qr').style.display = mode === 'qr' ? '' : 'none';
+  if (mode === 'qr' && !accQrAutoStarted && typeof qrStart === 'function') {
+    accQrAutoStarted = true;
+    qrStart();
+  }
 }
 
 function resetAccForm() {

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -8,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -50,6 +52,7 @@ func (s *Server) qrStart(w http.ResponseWriter, r *http.Request) {
 	for k, v := range s.cfg.QR.Query {
 		q.Set(k, v)
 	}
+	addTS(q) // passport 要求带秒级时间戳
 	u.RawQuery = q.Encode()
 
 	req, _ := http.NewRequestWithContext(r.Context(), http.MethodGet, u.String(), nil)
@@ -141,6 +144,7 @@ func (s *Server) qrPoll(w http.ResponseWriter, r *http.Request) {
 		q.Set(k, v)
 	}
 	q.Set("token", sess.Token)
+	addTS(q)
 	u.RawQuery = q.Encode()
 
 	req, _ := http.NewRequestWithContext(r.Context(), http.MethodGet, u.String(), nil)
@@ -178,6 +182,12 @@ func (s *Server) qrPoll(w http.ResponseWriter, r *http.Request) {
 
 	if status == "confirmed" {
 		cookie := collectCookies(resp)
+		// 网页版登录：Cookie 往往在 redirect_url 那一跳才下发
+		if cookie == "" && payload.Data.RedirectURL != "" {
+			if rc, err := s.followForCookies(r.Context(), payload.Data.RedirectURL); err == nil {
+				cookie = rc
+			}
+		}
 		if cookie != "" {
 			name := "qr-" + randomHex(4)
 			s.mu.Lock()
@@ -231,4 +241,26 @@ func mapQRStatus(s string) string {
 		return "canceled"
 	}
 	return ""
+}
+
+// addTS 给 passport 请求补秒级时间戳（官方请求带 ts，缺失可能被判过期）。
+func addTS(q url.Values) {
+	q.Set("ts", strconv.FormatInt(time.Now().Unix(), 10))
+}
+
+// followForCookies 跟随 redirect_url，收集最终响应里的 Set-Cookie。
+func (s *Server) followForCookies(ctx context.Context, redirect string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, redirect, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", s.cfg.Upstream.UserAgent)
+	req.Header.Set("Referer", "https://www.doubao.com/")
+	resp, err := s.http.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
+	return collectCookies(resp), nil
 }

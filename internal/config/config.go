@@ -150,18 +150,22 @@ func (c *Config) applyDefaults() error {
 		c.QR.Enabled = true // 默认开启：参数已内置，开箱可用
 	}
 	if c.QR.Query == nil {
-		// 实测可用组合：aid=497858 + language + next（带 real_aid 会被判「非法应用」）
+		// 官方「网页版登录」二维码的参数组合（抓自 doubao.com 登录弹窗）：
+		// aid=497858 = 网页应用；手机端扫这种码走的是「登录网页版」，不会 404。
+		// 而 aid=582478 是桌面客户端应用，手机扫了会尝试走桌面端登录 → 404。
 		c.QR.Query = map[string]string{
-			"aid":                    "582478",
+			"aid":                    "497858",
 			"language":               "zh",
-			"next":                   "https://www.doubao.com/",
+			"account_app_language":   "zh-CN",
+			"next":                   "https://www.doubao.com",
 			"is_from_ttaccountsdk":   "1",
 			"passport_jssdk_version": "4.4.6",
 			"passport_jssdk_type":    "normal",
-			"sdk_version":            "2.2.11-doubao.0",
-			"pkg_type":               "release_version",
-			"version_code":           "20800",
-			"device_platform": "desktop",
+			"account_sdk_source":     "web",
+			"device_platform":        "web",
+			"os_type":                "1",
+			"terminal_type":          "2",
+			"multi_login":            "1",
 		}
 	}
 	if c.WorkMode.BotID == "" {
