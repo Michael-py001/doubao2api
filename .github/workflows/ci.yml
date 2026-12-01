@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gateway:
+    name: 网关构建 + 配置校验 + 启动冒烟
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: go vet / build / test
+        run: |
+          go vet ./...
+          go build -trimpath -o /tmp/doubao2api ./cmd/server
+          go test ./...
+
+      - name: 校验 config.example.json
+        run: |
+          python3 - <<'PY'
+          import json, sys
+
+          path = "config.example.json"
+          raw = open(path, encoding="utf-8").read()
+
+          # 这类文件最容易死在「编辑器写坏 / 脚本按 ANSI 重写」上，先挡住
+          problems = []
+          if raw.startswith("\ufeff"):
+              problems.append("文件带 UTF-8 BOM，部分解析器会报 unexpected token")
+          try:
+              cfg = json.loads(raw)
+          except Exception as e:
+              problems.append(f"不是合法 JSON: {e}")
+
+          if not problems:
+              for key in ("listen", "upstream", "models", "model_aliases", "work_mode", "pool", "checkin"):
+                  if key not in cfg:
+                      problems.append(f"缺少顶层字段: {key}")
+
+              models = cfg.get("models") or []
+              aliases = cfg.get("model_aliases") or {}
+              params = cfg.get("model_params") or {}
+
+              if not models:
+                  problems.append("models 不能为空")
+
+              missing_alias = [m for m in models if m not in aliases]
+              if missing_alias:
+                  problems.append(f"这些模型没有 model_aliases 映射: {missing_alias}")
+
+              extra_params = [k for k in params if k not in aliases]
+              if extra_params:
+                  problems.append(f"model_params 里有未在 model_aliases 声明的键: {extra_params}")
+
+              if cfg.get("default_model") and cfg["default_model"] not in models:
+                  problems.append(f"default_model={cfg['default_model']} 不在 models 列表里")
+
+              up = cfg["upstream"]
+              if not up.get("chat_url", "").startswith("https://"):
+                  problems.append("upstream.chat_url 必须是 https")
+
+          if problems:
+              print("配置校验失败：")
+              for p in problems:
+                  print("  -", p)
+              sys.exit(1)
+
+          print(f"配置校验通过：{len(cfg['models'])} 个模型，{len(cfg['model_aliases'])} 条别名")
+          PY
+
+      - name: 网关启动冒烟（示例配置）
+        run: |
+          cp config.example.json config.json
+          DOUBAO2API_KEYS=/tmp/test-keys.json /tmp/doubao2api -config config.json > /tmp/gw.log 2>&1 &
+          GW_PID=$!
+
+          ok=0
+          for i in $(seq 1 25); do
+            if curl -fsS -m 2 http://127.0.0.1:8850/healthz > /tmp/health.json 2>/dev/null; then ok=1; break; fi
+            sleep 1
+          done
+
+          echo "--- healthz ---"; cat /tmp/health.json 2>/dev/null || true
+          echo "--- gateway log ---"; tail -20 /tmp/gw.log || true
+
+          if [ "$ok" != "1" ]; then
+            echo "网关未能在 25 秒内启动（示例配置不可用）"
+            kill $GW_PID 2>/dev/null || true
+            exit 1
+          fi
+
+          # 鉴权必须生效：无密钥访问 /v1/models 应为 401
+          code=$(curl -s -o /tmp/models.json -w '%{http_code}' -m 5 http://127.0.0.1:8850/v1/models)
+          echo "--- /v1/models(无密钥) HTTP=$code ---"; cat /tmp/models.json
+          if [ "$code" != "401" ]; then
+            echo "鉴权未生效：期望 401，实际 $code"
+            kill $GW_PID 2>/dev/null || true
+            exit 1
+          fi
+
+          # 管理接口从回环访问应可用
+          code=$(curl -s -o /tmp/keys.json -w '%{http_code}' -m 5 http://127.0.0.1:8850/admin/keys)
+          echo "--- /admin/keys(回环) HTTP=$code ---"; cat /tmp/keys.json
+          if [ "$code" != "200" ]; then
+            echo "管理接口异常：期望 200，实际 $code"
+            kill $GW_PID 2>/dev/null || true
+            exit 1
+          fi
+
+          kill $GW_PID 2>/dev/null || true
+          echo "网关冒烟通过"
+
+  panel:
+    name: 面板语法检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: py_compile
+        run: |
+          python -m py_compile manager/app/core.py manager/app/main.py
+          echo "面板源码语法通过"
