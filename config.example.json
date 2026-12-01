@@ -1,5 +1,5 @@
 {
-  "listen": "127.0.0.1:8850",
+  "listen": "0.0.0.0:8850",
   "api_keys": [
     "sk-downstream-change-me"
   ],
@@ -18,20 +18,21 @@
       "client_platform": "pc_client",
       "device_platform": "web",
       "doubao_device_platform": "desktop",
-      "doubao_pc_version": "2.30.1",
-      "pc_version": "2.30.1",
+      "doubao_pc_version": "2.32.6",
+      "pc_version": "2.32.6",
       "pkg_type": "release_version",
       "language": "zh",
       "region": "CN",
       "sys_region": "CN",
       "runtime": "web",
-      "runtime_version": "3.37.4",
+      "runtime_version": "3.42.0",
       "samantha_web": "1",
       "use-olympus-account": "1",
       "version_code": "20800",
       "web_platform": "desktop",
       "chromium_version": "147.0.7727.149"
-    }
+    },
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36 SamanthaDoubao/2.32.6"
   },
   "accounts": [
     {

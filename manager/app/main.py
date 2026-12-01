@@ -11,6 +11,7 @@ import hmac
 import json
 import os
 import time
+import urllib.error
 import urllib.parse
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -312,6 +313,8 @@ def models_test(t: ModelTestIn):
         bad = any(k in (text or "") for k in ("出了点问题", "稍后重试", "系统繁忙"))
         return {"ok": not bad, "reply": text, "latency_ms": int((time.time() - started) * 1000),
                 "error": "上游返回错误话术" if bad else ""}
+    except urllib.error.HTTPError as e:  # 网关明确拒绝（如 401）
+        return {"ok": False, "error": core.gw_error(e), "latency_ms": int((time.time() - started) * 1000)}
     except Exception as e:  # noqa: BLE001
         return {"ok": False, "error": str(e)[:200], "latency_ms": int((time.time() - started) * 1000)}
 
@@ -385,9 +388,16 @@ def test_chat(t: TestIn):
     def gen():
         try:
             resp = core.gw("POST", "/v1/chat/completions", payload, timeout=600)
+        except urllib.error.HTTPError as e:  # 网关明确拒绝（401 等）
+            msg = core.gw_error(e)
+            core.log_request(model=t.model, status=e.code, conv=t.conversation_id, error=msg[:200])
+            yield 'data: {"error":{"message":%s,"code":%d}}\n\n' % (
+                json.dumps(msg, ensure_ascii=False), e.code)
+            return
         except Exception as e:  # noqa: BLE001
-            core.log_request(model=t.model, status=0, conv=t.conversation_id, error=str(e)[:200])
-            yield f"data: {{\"error\":\"{e}\"}}\n\n"
+            msg = str(e)[:200]
+            core.log_request(model=t.model, status=0, conv=t.conversation_id, error=msg)
+            yield 'data: {"error":{"message":%s}}\n\n' % json.dumps(msg, ensure_ascii=False)
             return
         try:
             for line in resp:

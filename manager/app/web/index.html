@@ -731,10 +731,7 @@ pre{
           <div class="panel-h">
             <div class="panel-hl">
               <h3>添加 / 更新账号</h3>
-              <div class="seg" id="acc-mode-seg">
-                <button class="on" data-mode="cookie" onclick="setAccMode('cookie')">手动导入 Cookie（推荐）</button>
-                <button data-mode="qr" onclick="setAccMode('qr')">豆包 App 扫码</button>
-              </div>
+              <span class="tag">Cookie 导入</span>
             </div>
             <div class="panel-hr">
               <span class="tag">保存后自动热加载到网关</span>
@@ -772,22 +769,7 @@ pre{
             </div>
           </div>
 
-          <div class="panel-b" id="acc-mode-qr" style="display:none">
-            <div class="banner warn" style="margin-bottom:14px">
-              <span>扫码登录依赖上游签名参数，App 确认环节可能偶发失败；若超时建议切换至「手动导入 Cookie」。</span>
-            </div>
-            <div class="row" style="margin-bottom:14px">
-              <button onclick="qrStart()">生成登录二维码</button>
-              <button class="ghost" id="btn-qr-stop" style="display:none" onclick="qrStop()">取消轮询</button>
-            </div>
-            <div id="qrbox" class="qr-stage" style="display:none">
-              <img id="qrimg" alt="豆包扫码登录二维码">
-              <div style="flex:1;min-width:200px">
-                <div id="qr-badge" style="margin-bottom:8px"><span class="pill warn"><span class="dot pulsing"></span>等待扫码</span></div>
-                <div id="qrtext" class="mono">请使用豆包 App 扫描左侧二维码并在手机上确认登录…</div>
-              </div>
-            </div>
-          </div>
+                    </div>
         </div>
 
         <div class="panel">
@@ -1301,10 +1283,15 @@ async function loadOverview() {
 }
 
 /* ---------- 2. 账号管理 ---------- */
+let accQrAutoStarted = false;
 function setAccMode(mode) {
-  $$('#acc-mode-seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-  $('#acc-mode-cookie').style.display = mode === 'cookie' ? '' : 'none';
-  $('#acc-mode-qr').style.display = mode === 'qr' ? '' : 'none';
+  // 扫码入口已移除（上游拒绝确认，见 README「已知限制」），这里只保留 Cookie 表单
+  const seg = $('#acc-mode-seg');
+  if (seg) $$('#acc-mode-seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  const cookiePanel = $('#acc-mode-cookie');
+  if (cookiePanel) cookiePanel.style.display = '';
+  const qrPanel = $('#acc-mode-qr');
+  if (qrPanel) qrPanel.style.display = 'none';
 }
 
 function resetAccForm() {
@@ -1423,7 +1410,7 @@ async function qrStart() {
     $('#qrtext').textContent = '请使用豆包 App 扫描左侧二维码并在手机端点击确认。';
   } else {
     $('#qr-badge').innerHTML = '<span class="pill blue"><span class="dot"></span>二维码链接</span>';
-    $('#qrtext').textContent = '二维码链接：' + (r.qrcode_url || '-');
+    $('#qrtext').innerHTML = '二维码链接（可在手机上直接打开，用于排查）：<a href="' + (r.qrcode_url || '#') + '" target="_blank" rel="noreferrer" style="word-break:break-all">' + (r.qrcode_url || '-') + '</a>';
   }
   if (qrTimer) clearInterval(qrTimer);
   qrTimer = setInterval(qrPoll, 2000);
